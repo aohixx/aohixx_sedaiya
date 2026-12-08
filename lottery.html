@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>世代抽選会｜世代屋さん</title>
+<link rel="icon" href="thumb.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: お店の福引き会場。にぎやか、でもルールははっきり
+IDEA: 受注ボードと同じ翡翠の帯に、福引きの札。景品は世代、当選は誰でも検算できる
+LAYOUT: 帯（タイトル・集計）→受付状況→応募フォーム→景品→結果→応募者→公平性。店主は下に管理パネル
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eef4f1,#0b1a17);--panel:light-dark(#ffffff,#122824);--ink:light-dark(#0f2420,#e4f1ec);
+--sub:light-dark(#4d6862,#9ab8b0);--line:light-dark(#d3e2dc,#24423c);--jade:#0f5a4c;--jade2:light-dark(#d9efe7,#173a33);
+--acc:#d6336c;--acc2:light-dark(#fde6ee,#3a1424);--gold:light-dark(#8a5a00,#f2c55a);--goldbg:light-dark(#fff4d6,#33290f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.gen{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif}
+a{color:inherit}
+.top{background:var(--jade);color:#fff;padding:22px max(5vw,16px) 20px}
+.top .in{max-width:1040px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:900;text-wrap:balance}
+.top p{margin:6px 0 0;opacity:.88;font-size:14px}
+.brand{display:flex;align-items:center;gap:clamp(10px,2vw,22px)}
+.mascot{width:clamp(84px,11vw,140px);height:auto;margin:-6px 0 -26px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));flex:none}
+@media(max-width:600px){.mascot{width:72px;margin:-6px 0 -10px}}
+.right{display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+@media(max-width:600px){.right{align-items:flex-start}}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stats div{font-size:13px;opacity:.9}.stats b{display:block;font:900 30px/1 "Zen Maru Gothic",sans-serif}
+.auth{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
+main{max-width:1040px;margin:auto;padding:20px max(5vw,16px) 56px;display:grid;gap:18px}
+section.box{background:var(--panel);border-radius:16px;padding:18px clamp(14px,2.4vw,24px)}
+section.box>h2{margin:0 0 10px;font-size:22px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+section.box>h2 span{font-size:14px;color:var(--sub);font-family:"Noto Sans JP";font-weight:500}
+input,select,textarea,button{font:inherit;font-size:16px}
+input,select,textarea{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.ghost,a.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);min-height:36px;font-size:14px;border-radius:10px;padding:6px 12px;text-decoration:none;font-weight:700}
+label{display:grid;gap:4px;font-size:15px;font-weight:700}
+label small{font-weight:400;color:var(--sub);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 180px}
+.note{font-size:14px;color:var(--sub);margin:0}
+.status{margin:0;padding:10px 14px;border-radius:10px;background:var(--acc2);font-size:15px}
+.status:empty{display:none}
+.phase{border-radius:16px;padding:16px 20px;background:var(--jade2);display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline}
+.phase b{font:900 24px/1.2 "Zen Maru Gothic",sans-serif}
+.phase.open{background:var(--acc2)}.phase.open b{color:var(--acc)}
+.phase.done{background:var(--goldbg)}.phase.done b{color:var(--gold)}
+form.entry{display:grid;gap:14px}
+.bonus{font-size:14px;font-weight:700;color:var(--sub)}
+.bonus.on{color:var(--acc)}
+.rules{margin:0;padding-left:1.2em;font-size:14px;color:var(--sub);display:grid;gap:2px}
+.ok{padding:14px 16px;border-radius:12px;background:var(--goldbg);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:700}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.big{font-weight:900;font-size:19px;color:var(--acc);white-space:nowrap}
+td.love{color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+.star{color:var(--acc);font-weight:700;white-space:nowrap}
+.win{display:grid;gap:14px}
+.tier h3{margin:0 0 6px;font-size:19px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tier h3 .gen{color:var(--acc);font-weight:900}
+.names{display:flex;flex-wrap:wrap;gap:6px}
+.names span{background:var(--jade2);border-radius:99px;padding:3px 12px;font-weight:700;font-size:15px}
+.names span.me{background:var(--acc);color:#fff}
+.hide{display:none!important}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+details summary{cursor:pointer;font-weight:700}
+.prizeRow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) auto;gap:8px;align-items:end;margin-bottom:8px}
+.admin{border:2px dashed var(--acc)}
+.admin h3{margin:16px 0 8px;font-size:17px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+/* 発表モード */
+#show{border:0;padding:0;width:100vw;height:100vh;max-width:none;max-height:none;background:var(--jade);color:#fff}
+#show::backdrop{background:#000}
+.stage{height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,4vw,48px);text-align:center}
+.stage .pz{font:900 clamp(26px,5vw,56px)/1.2 "Zen Maru Gothic",sans-serif}
+.stage .pz small{display:block;font-size:.5em;opacity:.85;font-weight:700}
+.stage .nm{align-self:center;font:900 clamp(40px,10vw,128px)/1.15 "Zen Maru Gothic",sans-serif;overflow-wrap:anywhere}
+.stage .nm.spin{opacity:.55}
+.stage .nm.hit{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.stage .ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.stage .ctl button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
+.stage .ctl button.pri{background:var(--acc);border-color:var(--acc)}
+.stage .so{opacity:.85;font-size:15px}
+.stage .group{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-self:center;max-height:60vh;overflow:auto}
+.stage .group span{background:rgba(255,255,255,.15);border-radius:99px;padding:6px 16px;font:900 clamp(18px,2.6vw,30px)/1.3 "Zen Maru Gothic",sans-serif}
+@media(prefers-reduced-motion:reduce){.stage .nm.hit{animation:none}}
+@media(max-width:600px){.prizeRow{grid-template-columns:1fr 1fr}.prizeRow button{grid-column:1/-1}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><img class="mascot" src="main.webp" alt="" width="794" height="800"><div><h1 id="title">世代抽選会</h1><p>方舟のホムンクルスの世代が当たる抽選会です。応募は1人1回、ゲーム内の名前で受け付けます。</p></div></div>
+  <div class="right">
+    <div class="stats"><div><b id="sE">–</b>応募</div><div><b id="sS">–</b>当選枠</div><div><b id="sT">–</b>景品の合計世代</div></div>
+    <div class="auth"><a class="ghost" href="./">受注ボードへ</a><span id="who"></span><button id="loginBtn" class="ghost">店主ログイン</button><button id="logoutBtn" class="ghost hide">ログアウト</button></div>
+  </div>
+</div></header>
+
+<main>
+  <p class="status" id="msg"></p>
+  <div class="phase" id="phase"><b>読み込み中…</b></div>
+
+  <!-- 応募 -->
+  <section class="box hide" id="entryBox">
+    <h2>応募する</h2>
+    <form class="entry" id="ef">
+      <label>ゲーム内の名前 <small>当選したらこの名前に世代を届けます</small>
+        <input id="eName" required maxlength="40" autocomplete="off" placeholder="ゲーム内の名前をそのまま">
+      </label>
+      <label>方舟のホムンクルスの好きなところ <small>任意。書いた人は当選確率がちょっとだけ上がります</small>
+        <textarea id="eLove" rows="3" maxlength="300" placeholder="例：合成でスキルを受け継がせていくのが楽しい"></textarea>
+      </label>
+      <div class="bonus" id="eBonus" aria-live="polite"></div>
+      <ul class="rules">
+        <li>1つの名前につき1回まで応募できます。</li>
+        <li>当選時、ゲーム内に同じ名前のプレイヤーがいない場合は世代をお届けできません。</li>
+        <li>名前と「好きなところ」は応募者一覧で公開されます。</li>
+      </ul>
+      <div><button class="pri" id="eBtn" type="submit">この内容で応募する</button></div>
+    </form>
+    <div class="ok hide" id="eDone"></div>
+  </section>
+
+  <!-- 応募確認 -->
+  <section class="box" id="checkBox">
+    <h2>応募できているか確かめる</h2>
+    <form class="row" id="cf"><label>ゲーム内の名前<input id="cName" maxlength="40" autocomplete="off"></label><div style="flex:0 0 auto"><button type="submit">確かめる</button></div></form>
+    <p class="note" id="cRes" aria-live="polite" style="margin-top:8px"></p>
+  </section>
+
+  <!-- 景品 -->
+  <section class="box">
+    <h2>景品 <span id="prizeSum"></span></h2>
+    <table><thead><tr><th>賞</th><th class="n">世代</th><th class="n">人数</th></tr></thead><tbody id="prizeT"></tbody></table>
+    <p class="note" id="bonusNote" style="margin-top:10px"></p>
+  </section>
+
+  <!-- 結果 -->
+  <section class="box hide" id="resBox">
+    <h2>抽選結果 <span id="resInfo"></span></h2>
+    <div class="row" style="margin-bottom:14px"><label>自分の名前で探す<input id="rq" type="search" autocomplete="off"></label></div>
+    <p class="ok hide" id="rMe"></p>
+    <div class="win" id="rList"></div>
+    <div class="acts" style="margin-top:14px"><button id="showBtn">発表モード（配信用）</button></div>
+  </section>
+
+  <!-- 応募者一覧 -->
+  <section class="box">
+    <h2>応募者一覧 <span id="lInfo"></span></h2>
+    <p class="note">★はホムンクルスの好きなところを書いて、当選確率が上がっている人です。</p>
+    <div class="acts" style="margin:10px 0"><button id="loadList">一覧を読み込む</button></div>
+    <div class="hide" id="listWrap">
+      <div class="row" style="margin-bottom:8px"><label>名前で絞り込む<input id="lq" type="search" autocomplete="off"></label></div>
+      <table><thead><tr><th>名前</th><th>好きなところ</th></tr></thead><tbody id="lT"></tbody></table>
+      <div class="acts" style="margin-top:10px"><button class="hide" id="lMore">もっと見る</button></div>
+    </div>
+  </section>
+
+  <!-- 公平性 -->
+  <section class="box">
+    <h2>抽選のしくみ</h2>
+    <div style="display:grid;gap:8px;font-size:15px">
+      <p style="margin:0">当選者は、締切の<b>あと</b>に公開される「drand」の乱数で決まります。drandは世界中の複数の団体が共同で3秒ごとに出している公開の乱数で、締切の時点では店主を含め誰にも中身が分かりません。</p>
+      <p style="margin:0">その乱数と各応募者の名前から1人ずつ点数を出し、点数の小さい順に当選です。好きなところを書いた人は点数が小さくなりやすく（当選確率アップ）、応募の早い遅いは関係ありません。締切後は応募の追加も削除もできない設定です。</p>
+      <p style="margin:0" id="beaconInfo"></p>
+      <details><summary>自分のブラウザで結果を検算する</summary>
+        <p class="note" style="margin:8px 0">抽選に使った応募者リストと乱数から、このページの計算でもう一度抽選して、発表された結果と同じになるか確かめます。乱数は保存されたものではなく、drandから直接取り直します。</p>
+        <div class="acts"><button id="verifyBtn" disabled>検算する</button></div>
+        <p id="vRes" aria-live="polite" style="margin:8px 0 0"></p>
+        <p class="mono" id="vDetail"></p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 店主パネル -->
+  <section class="box admin hide" id="adminBox">
+    <h2>店主パネル <span>ほかの人には見えません</span></h2>
+    <form id="af" style="display:grid;gap:12px">
+      <div class="row">
+        <label>抽選会の名前<input id="aTitle" maxlength="60" value="世代抽選会"></label>
+        <label>応募締切<input id="aDeadline" type="datetime-local" required></label>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center"><input id="aOpen" type="checkbox"> 応募を受け付ける（オンにすると公開）</label>
+      <div class="row">
+        <label>好きなところボーナス（倍率）<input id="aW" type="number" min="1" max="5" step="0.05" value="1.2"></label>
+        <label>ボーナスに必要な文字数<input id="aMin" type="number" min="1" max="300" value="10"></label>
+      </div>
+      <h3>当選枠</h3>
+      <div id="aPrizes"></div>
+      <div class="acts"><button type="button" class="sm" id="aAddPrize">＋ 賞を追加</button></div>
+      <p class="note" id="aSum"></p>
+      <div class="acts"><button class="pri" type="submit" id="aSave">設定を保存</button></div>
+      <p class="note">締切・倍率・当選枠は応募受付を始める前に決めておき、受付中は変えないのがおすすめです（ページ上で誰でも見られます）。</p>
+    </form>
+    <h3>抽選</h3>
+    <p class="note" id="dInfo"></p>
+    <div class="acts" style="margin-top:8px">
+      <button class="pri" id="drawBtn" disabled>抽選して結果を確定する</button>
+      <button id="sendBtn" disabled>当選者を受注ボードに登録</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="show"><div class="stage">
+  <div class="pz" id="shPz"></div>
+  <div class="nm" id="shNm"></div>
+  <div style="display:grid;gap:12px">
+    <div class="so" id="shSo"></div>
+    <div class="ctl"><button class="pri" id="shNext">次へ（スペース）</button><button id="shAll">この賞を一気に</button><button id="shClose">閉じる</button></div>
+  </div>
+</div></dialog>
+
+<script type="module">
+// ===== 受注ボード(index.html)と同じ値 =====
+const firebaseConfig = {
+  apiKey: "AIzaSyC0e2HOV6r-EsIR9wSjoJqbxpEs-EPA28Q",
+  authDomain: "aohixxsedai.firebaseapp.com",
+  projectId: "aohixxsedai",
+  storageBucket: "aohixxsedai.firebasestorage.app",
+  messagingSenderId: "542610511127",
+  appId: "1:542610511127:web:5accc621ddf9ce004b5352"
+};
+const OWNER_UIDS = ["ECrbmFsNhwXAvP2uQurmpOtJJlj1"];
+const BEACON_DELAY_MIN = 10; // 締切の何分後の乱数を使うか
+// =========================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, onSnapshot, serverTimestamp, Timestamp, getCountFromServer, writeBatch } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { nameKey, validKey, roundAt, roundTime, bonusOf, fetchBeacon, draw, prizeSlots } from "./lottery-draw.js";
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msg=t=>{$('msg').textContent=t||''};
+const fmt=n=>Number(n||0).toLocaleString('ja-JP');
+const dt=ms=>{if(!ms)return'';const d=new Date(ms);return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+
+const app=initializeApp(firebaseConfig);
+const fs=getFirestore(app);
+const auth=getAuth(app);
+const entriesCol=collection(fs,'lotteryEntries');
+const cfgRef=doc(fs,'lottery','config');
+const resRef=doc(fs,'lottery','result');
+
+let cfg=null,result=null,isOwner=false,entryCount=null,list=null,listShown=50;
+const deadlineMs=()=>cfg?.deadline?.toMillis?.()||0;
+const beaconRound=()=>cfg?.beaconRound||(deadlineMs()?roundAt(deadlineMs()+BEACON_DELAY_MIN*60000):0);
+const bonusW=()=>+cfg?.bonusWeight||1;
+const bonusMin=()=>+cfg?.bonusMin||10;
+const isOpen=()=>!!(cfg?.open&&deadlineMs()>Date.now());
+
+// ---------- 表示 ----------
+function renderPhase(){
+  const p=$('phase');p.className='phase';
+  if(!cfg){p.innerHTML='<b>準備中です</b><span>開催が決まったらここでお知らせします。</span>';return}
+  if(result){p.classList.add('done');p.innerHTML=`<b>抽選が終わりました</b><span>結果は下の「抽選結果」で見られます。</span>`;return}
+  if(isOpen()){p.classList.add('open');p.innerHTML=`<b>応募受付中</b><span>締切 ${esc(dt(deadlineMs()))}（あと${esc(left(deadlineMs()))}）</span>`;return}
+  if(!cfg.open&&deadlineMs()>Date.now()){p.innerHTML='<b>準備中です</b><span>もうすぐ受付を始めます。</span>';return}
+  const bt=roundTime(beaconRound());
+  p.innerHTML=`<b>締め切りました</b><span>${Date.now()<bt?`抽選に使う乱数は ${esc(dt(bt))} に出ます。`:'まもなく抽選です。'}</span>`;
+}
+function left(ms){const s=Math.max(0,(ms-Date.now())/1000);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}日${h}時間`:h?`${h}時間${m}分`:`${m}分`}
+
+function renderTop(){
+  $('title').textContent=cfg?.title||'世代抽選会';
+  document.title=($('title').textContent)+'｜世代屋さん';
+  const slots=prizeSlots(cfg?.prizes);
+  $('sS').textContent=cfg?fmt(slots.length):'–';
+  $('sT').textContent=cfg?fmt(slots.reduce((s,p)=>s+p.gens,0)):'–';
+  $('sE').textContent=result?fmt(result.entries.length):entryCount==null?'–':fmt(entryCount);
+}
+
+function renderPrizes(){
+  const ps=(cfg?.prizes||[]).filter(p=>+p.gens>0&&+p.count>0).slice().sort((a,b)=>b.gens-a.gens);
+  $('prizeT').innerHTML=ps.length?ps.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td class="n big">${fmt(p.gens)}世代</td><td class="n">${fmt(p.count)}人</td></tr>`).join(''):'<tr><td colspan="3" class="note">まだ決まっていません</td></tr>';
+  const slots=prizeSlots(cfg?.prizes);
+  $('prizeSum').textContent=slots.length?`全${fmt(slots.length)}人・合計${fmt(slots.reduce((s,p)=>s+p.gens,0))}世代`:'';
+  $('bonusNote').textContent=cfg&&bonusW()>1?`好きなところを${bonusMin()}文字以上書くと、当選確率が書かない人の${bonusW()}倍くらいになります。`:'';
+}
+
+function renderEntry(){
+  const open=isOpen()&&!result;
+  $('entryBox').classList.toggle('hide',!open);
+  const mine=localStorage.getItem('lotteryMine');
+  if(open&&mine){$('ef').classList.add('hide');$('eDone').classList.remove('hide');$('eDone').textContent=`「${mine}」で応募済みです。結果発表をお待ちください！`}
+  updBonus();
+}
+function updBonus(){
+  const n=[...$('eLove').value.trim()].length,el=$('eBonus');
+  if(!cfg||bonusW()<=1){el.textContent='';return}
+  const on=n>=bonusMin();
+  el.className='bonus'+(on?' on':'');
+  el.textContent=on?`★ 当選確率アップ（×${bonusW()}）`:n?`あと${bonusMin()-n}文字で当選確率アップ`:`${bonusMin()}文字以上書くと当選確率アップ`;
+}
+
+function renderResult(){
+  $('resBox').classList.toggle('hide',!result);
+  if(!result)return;
+  $('resInfo').textContent=`応募${fmt(result.entries.length)}人から${fmt(result.winners.length)}人が当選`;
+  const q=nameKey($('rq').value);
+  const groups=[];
+  for(const w of result.winners){let g=groups[groups.length-1];if(!g||g.prize!==w.prize||g.gens!==w.gens){g={prize:w.prize,gens:w.gens,list:[]};groups.push(g)}g.list.push(w)}
+  $('rList').innerHTML=groups.map(g=>`<div class="tier"><h3>${esc(g.prize)} <span class="gen">${fmt(g.gens)}世代</span> <span class="note">${g.list.length}人</span></h3><div class="names">${g.list.map(w=>`<span class="${q&&w.key===q?'me':''}">${esc(w.name)}${w.bonus?' ★':''}</span>`).join('')}</div></div>`).join('');
+  const me=$('rMe');
+  if(!q){me.classList.add('hide');return}
+  me.classList.remove('hide');
+  const w=result.winners.find(x=>x.key===q);
+  if(w)me.textContent=`🎉 ${w.name} さんは ${w.prize}（${fmt(w.gens)}世代）に当選しました！`;
+  else if(result.entries.some(e=>e.key===q))me.textContent='応募は受け付けていましたが、今回は当選しませんでした。ご参加ありがとうございました！';
+  else me.textContent='この名前の応募は見つかりませんでした。';
+}
+
+function renderList(){
+  if(!list)return;
+  $('listWrap').classList.remove('hide');
+  const q=nameKey($('lq').value);
+  const l=q?list.filter(e=>e.key.includes(q)):list;
+  $('lInfo').textContent=`${fmt(list.length)}人（★ ${fmt(list.filter(e=>e.bonus).length)}人）`;
+  $('lT').innerHTML=l.length?l.slice(0,listShown).map(e=>`<tr><td><b>${esc(e.name)}</b>${e.bonus?' <span class="star">★</span>':''}</td><td class="love">${esc(e.love||'')}</td></tr>`).join(''):'<tr><td colspan="2" class="note">該当なし</td></tr>';
+  $('lMore').classList.toggle('hide',l.length<=listShown);
+}
+
+function renderBeacon(){
+  const r=beaconRound();
+  $('beaconInfo').textContent=cfg&&r?`今回使う乱数：drand quicknet 第${r}回（${dt(roundTime(r))}に公開。締切の${BEACON_DELAY_MIN}分後）`:'';
+  $('verifyBtn').disabled=!result;
+}
+
+function renderAdmin(){
+  $('adminBox').classList.toggle('hide',!isOwner);
+  if(!isOwner)return;
+  const r=beaconRound(),bt=roundTime(r);
+  const canDraw=cfg&&!result&&deadlineMs()&&Date.now()>=deadlineMs()&&Date.now()>=bt;
+  $('drawBtn').disabled=!canDraw;
+  $('sendBtn').disabled=!result||!!result.sentToBoard;
+  $('sendBtn').textContent=result?.sentToBoard?'受注ボードに登録済み':'当選者を受注ボードに登録';
+  $('dInfo').textContent=!cfg?'まず上で設定を保存してください。':result?`抽選済み（${dt(result.drawnAt)}・drand 第${result.round}回）。やり直しはできません。`:Date.now()<deadlineMs()?`締切（${dt(deadlineMs())}）のあと、乱数が出る ${dt(bt)} 以降に抽選できます。`:Date.now()<bt?`乱数が出る ${dt(bt)} を待っています。`:'抽選できます。配信で使うなら、確定してから「発表モード」で1人ずつ発表できます。';
+}
+
+function renderAll(){renderTop();renderPhase();renderPrizes();renderEntry();renderResult();renderList();renderBeacon();renderAdmin()}
+setInterval(()=>{renderPhase();renderAdmin()},30000);
+
+// ---------- データ ----------
+async function refreshCount(){
+  try{entryCount=(await getCountFromServer(entriesCol)).data().count}catch(e){}
+  renderTop();
+}
+let firstCfg=true;
+onSnapshot(cfgRef,s=>{
+  cfg=s.exists()?s.data():null;
+  if(firstCfg&&isOwner)fillAdmin();
+  firstCfg=false;
+  renderAll();
+},e=>msg('設定を読み込めませんでした（'+(e?.code||'')+'）。Firestoreのルールを確認してください。'));
+onSnapshot(resRef,s=>{result=s.exists()?s.data():null;renderAll()},()=>{});
+refreshCount();
+
+// ---------- 応募 ----------
+$('eLove').addEventListener('input',updBonus);
+$('ef').addEventListener('submit',async e=>{
+  e.preventDefault();msg('');
+  const name=$('eName').value.trim(),key=nameKey(name),love=$('eLove').value.trim();
+  if(!validKey(key)){msg('その名前は使えません（「/」は入れられません。40文字まで）。');return}
+  $('eBtn').disabled=true;
+  try{
+    const ref=doc(entriesCol,key);
+    if((await getDoc(ref)).exists()){msg(`「${name}」はもう応募済みです。1つの名前につき1回までです。`);$('eBtn').disabled=false;return}
+    const body={name,nameKey:key,createdAt:serverTimestamp()};
+    if(love)body.love=love;
+    await setDoc(ref,body);
+    localStorage.setItem('lotteryMine',name);
+    $('ef').classList.add('hide');$('eDone').classList.remove('hide');
+    $('eDone').textContent=`「${name}」で応募しました！${bonusOf(love,bonusMin())&&bonusW()>1?' 好きなところボーナス付きです ★':''} 結果発表をお待ちください。`;
+    refreshCount();if(list){list=null;$('listWrap').classList.add('hide')}
+  }catch(err){
+    msg(err?.code==='permission-denied'?'応募できませんでした。締切を過ぎたか、同じ名前ですでに応募があります。':'応募できませんでした。通信状況を確認して、もう一度お試しください。');
+  }
+  $('eBtn').disabled=false;
+});
+
+$('cf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('cName').value.trim(),key=nameKey(name),out=$('cRes');
+  if(!key){out.textContent='';return}
+  if(result){out.textContent=result.entries.some(x=>x.key===key)?`「${name}」は抽選に参加しています。`:`「${name}」の応募は見つかりませんでした。`;return}
+  if(!validKey(key)){out.textContent='その名前は使えません。';return}
+  out.textContent='確認中…';
+  try{const s=await getDoc(doc(entriesCol,key));out.textContent=s.exists()?`「${s.data().name}」で応募できています${bonusOf(s.data().love,bonusMin())&&bonusW()>1?'（★ボーナス付き）':''}。`:`「${name}」の応募は見つかりませんでした。`}
+  catch(err){out.textContent='確認できませんでした。'}
+});
+
+// ---------- 一覧 ----------
+async function loadEntries(){
+  const s=await getDocs(entriesCol);
+  return s.docs.map(d=>{const x=d.data();return{key:d.id,name:x.name,love:x.love||'',bonus:bonusOf(x.love,bonusMin()),t:x.createdAt?.toMillis?.()||0}}).sort((a,b)=>a.t-b.t);
+}
+$('loadList').addEventListener('click',async()=>{
+  $('loadList').disabled=true;
+  try{list=await loadEntries();entryCount=list.length;renderTop();renderList();$('loadList').textContent='最新にする'}
+  catch(e){msg('一覧を読み込めませんでした。')}
+  $('loadList').disabled=false;
+});
+$('lq').addEventListener('input',()=>{listShown=50;renderList()});
+$('lMore').addEventListener('click',()=>{listShown+=50;renderList()});
+$('rq').addEventListener('input',renderResult);
+
+// ---------- 検算 ----------
+$('verifyBtn').addEventListener('click',async()=>{
+  if(!result)return;
+  const out=$('vRes'),det=$('vDetail');out.textContent='drandから乱数を取り直して計算中…';det.textContent='';
+  try{
+    const b=await fetchBeacon(result.round);
+    const w=await draw({randomness:b.randomness,entries:result.entries,prizes:result.prizes,bonusWeight:result.bonusWeight});
+    const same=b.randomness===result.randomness&&w.length===result.winners.length&&w.every((x,i)=>x.key===result.winners[i].key&&x.gens===result.winners[i].gens);
+    out.innerHTML=same?'<b style="color:var(--acc)">✓ 一致しました。</b>発表された結果は、この乱数と応募者リストから計算したものと同じです。':'<b>✗ 一致しませんでした。</b>店主に知らせてください。';
+    det.textContent=`第${b.round}回 randomness: ${b.randomness} ／ 応募者 ${result.entries.length}人（★${result.entries.filter(e=>e.bonus).length}人, 倍率${result.bonusWeight}）`;
+  }catch(e){out.textContent='乱数を取得できませんでした。少し待ってからもう一度お試しください。'}
+});
+
+// ---------- ログイン ----------
+$('loginBtn').addEventListener('click',async()=>{
+  msg('');
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}
+  catch(e){const c=e?.code||'';msg(c==='auth/popup-blocked'?'ポップアップがブロックされました。許可してもう一度押してください。':'ログインできませんでした（'+(c||e?.message||'')+'）')}
+});
+$('logoutBtn').addEventListener('click',()=>signOut(auth));
+onAuthStateChanged(auth,u=>{
+  isOwner=!!(u&&OWNER_UIDS.includes(u.uid));
+  $('loginBtn').classList.toggle('hide',!!u);$('logoutBtn').classList.toggle('hide',!u);
+  $('who').textContent=u?(isOwner?'店主モード':'閲覧のみ'):'';
+  if(isOwner)fillAdmin();
+  renderAll();
+});
+
+// ---------- 店主：設定 ----------
+const pad=n=>String(n).padStart(2,'0');
+const toLocal=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const DEFAULT_PRIZES=[{name:'特賞',gens:100000,count:1},{name:'1等',gens:50000,count:2},{name:'2等',gens:20000,count:5},{name:'3等',gens:10000,count:10},{name:'4等',gens:3000,count:30}];
+function prizeRow(p={}){
+  const d=document.createElement('div');d.className='prizeRow';
+  d.innerHTML=`<label>賞の名前<input class="pName" maxlength="20" value="${esc(p.name||'')}"></label><label>世代<input class="pGens" type="number" min="1" max="100000" value="${esc(p.gens||'')}"></label><label>人数<input class="pCount" type="number" min="1" max="1000" value="${esc(p.count||'')}"></label><button type="button" class="sm">削除</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();sumAdmin()};
+  d.addEventListener('input',sumAdmin);
+  $('aPrizes').append(d);
+}
+function readPrizes(){return[...document.querySelectorAll('.prizeRow')].map(r=>({name:r.querySelector('.pName').value.trim(),gens:Math.floor(+r.querySelector('.pGens').value||0),count:Math.floor(+r.querySelector('.pCount').value||0)})).filter(p=>p.name&&p.gens>0&&p.count>0)}
+function sumAdmin(){const s=prizeSlots(readPrizes());$('aSum').textContent=`当選 ${fmt(s.length)}人・合計 ${fmt(s.reduce((a,p)=>a+p.gens,0))}世代`}
+function fillAdmin(){
+  $('aTitle').value=cfg?.title||'世代抽選会';
+  $('aDeadline').value=deadlineMs()?toLocal(deadlineMs()):toLocal(Date.now()+7*86400000).slice(0,11)+'21:00';
+  $('aOpen').checked=!!cfg?.open;
+  $('aW').value=cfg?.bonusWeight??1.2;$('aMin').value=cfg?.bonusMin??10;
+  $('aPrizes').innerHTML='';(cfg?.prizes?.length?cfg.prizes:DEFAULT_PRIZES).forEach(prizeRow);sumAdmin();
+}
+$('aAddPrize').addEventListener('click',()=>{prizeRow({});sumAdmin()});
+$('af').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(result){msg('抽選が終わっているので設定は変えられません。');return}
+  const dl=new Date($('aDeadline').value).getTime();
+  if(!Number.isFinite(dl)){msg('締切の日時を入れてください。');return}
+  const prizes=readPrizes();
+  if(!prizes.length){msg('当選枠を1つ以上入れてください。');return}
+  const body={title:$('aTitle').value.trim()||'世代抽選会',deadline:Timestamp.fromMillis(dl),open:$('aOpen').checked,
+    bonusWeight:Math.max(1,+$('aW').value||1),bonusMin:Math.max(1,Math.floor(+$('aMin').value||10)),prizes,
+    beaconRound:roundAt(dl+BEACON_DELAY_MIN*60000),updatedAt:serverTimestamp()};
+  $('aSave').disabled=true;
+  try{await setDoc(cfgRef,body);msg('設定を保存しました。')}catch(err){msg('保存できませんでした（'+(err?.code||'')+'）。')}
+  $('aSave').disabled=false;
+});
+
+// ---------- 店主：抽選 ----------
+$('drawBtn').addEventListener('click',async()=>{
+  if(result||!cfg)return;
+  if(!confirm('抽選して結果を確定します。確定後はやり直せません。よろしいですか？'))return;
+  $('drawBtn').disabled=true;msg('抽選中…');
+  try{
+    const round=beaconRound();
+    const b=await fetchBeacon(round);
+    const all=await loadEntries();
+    const entries=all.map(e=>({name:e.name,key:e.key,bonus:e.bonus}));
+    const winners=await draw({randomness:b.randomness,entries,prizes:cfg.prizes,bonusWeight:bonusW()});
+    await setDoc(resRef,{round,randomness:b.randomness,entries,winners,prizes:cfg.prizes,bonusWeight:bonusW(),bonusMin:bonusMin(),drawnAt:Date.now(),sentToBoard:false});
+    msg(`抽選しました。応募${entries.length}人から${winners.length}人が当選です。`);
+  }catch(err){msg('抽選できませんでした（'+(err?.code||err?.message||'')+'）。乱数がまだ出ていないか、通信に失敗しました。');renderAdmin()}
+});
+$('sendBtn').addEventListener('click',async()=>{
+  if(!result||result.sentToBoard)return;
+  if(!confirm(`当選者${result.winners.length}人を受注ボードの「受付待ち」に登録します。`))return;
+  $('sendBtn').disabled=true;
+  try{
+    const batch=writeBatch(fs),now=Date.now();
+    result.winners.forEach((w,i)=>batch.set(doc(collection(fs,'orders')),{client:w.name,gens:w.gens,note:`${cfg?.title||'世代抽選会'} ${w.prize} 当選`,status:'wait',createdAt:now+i,startedAt:null,doneAt:null}));
+    batch.update(resRef,{sentToBoard:true});
+    await batch.commit();msg('受注ボードに登録しました。');
+  }catch(err){msg('登録できませんでした（'+(err?.code||'')+'）。');renderAdmin()}
+});
+
+// ---------- 発表モード ----------
+let seq=[],pos=0,spinT=null;
+const show=$('show');
+$('showBtn').addEventListener('click',()=>{
+  if(!result?.winners?.length)return;
+  seq=result.winners.slice().reverse();pos=0; // 下の賞から発表
+  $('shPz').innerHTML='';$('shNm').className='nm';$('shNm').textContent=result.title||$('title').textContent;
+  $('shSo').textContent=`当選 ${seq.length}人・スペースキーで次へ`;
+  show.showModal();
+});
+function tierLabel(w){return `${esc(w.prize)}<small>${fmt(w.gens)}世代</small>`}
+function revealOne(){
+  if(spinT)return;
+  if(pos>=seq.length){$('shPz').textContent='おめでとうございます！';$('shNm').className='nm';$('shNm').textContent='以上です';$('shSo').textContent='';return}
+  const w=seq[pos],nm=$('shNm');
+  $('shPz').innerHTML=tierLabel(w);
+  const pool=result.entries,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const done=()=>{spinT=null;nm.className='nm hit';nm.textContent=w.name+(w.bonus?' ★':'');pos++;$('shSo').textContent=`${pos} / ${seq.length}`};
+  if(reduce)return done();
+  nm.className='nm spin';let k=0;
+  spinT=setInterval(()=>{nm.textContent=pool[Math.floor(Math.random()*pool.length)].name;if(++k>22){clearInterval(spinT);done()}},60);
+}
+function revealTier(){
+  if(spinT||pos>=seq.length)return;
+  const w=seq[pos],g=[];
+  while(pos<seq.length&&seq[pos].prize===w.prize&&seq[pos].gens===w.gens)g.push(seq[pos++]);
+  $('shPz').innerHTML=tierLabel(w);
+  const nm=$('shNm');nm.className='group';nm.innerHTML=g.map(x=>`<span>${esc(x.name)}${x.bonus?' ★':''}</span>`).join('');
+  $('shSo').textContent=`${pos} / ${seq.length}`;
+}
+$('shNext').addEventListener('click',revealOne);
+$('shAll').addEventListener('click',revealTier);
+$('shClose').addEventListener('click',()=>show.close());
+show.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();revealOne()}});
+</script>
+</body>
+</html>

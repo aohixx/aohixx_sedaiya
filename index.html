@@ -27,7 +27,7 @@ h1,h2,.num,.gen{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif}
 .top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
 h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:900;text-wrap:balance}
 .top p{margin:6px 0 0;opacity:.85;font-size:14px}
-.right{display:flex;flex-direction:column;gap:10px;align-items:flex-end}.auth{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap;justify-content:flex-end}button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:36px;font-size:14px}
+.right{display:flex;flex-direction:column;gap:10px;align-items:flex-end}.auth{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap;justify-content:flex-end}button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:36px;font-size:14px}a.ghost{color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:10px;padding:6px 12px;text-decoration:none;font-weight:700;font-size:14px}a.ghost:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:600px){.right{align-items:flex-start}.auth{justify-content:flex-start}}
 .brand{display:flex;align-items:center;gap:clamp(10px,2vw,22px)}
 .mascot{width:clamp(84px,11vw,140px);height:auto;margin:-6px 0 -26px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));flex:none}
@@ -91,7 +91,7 @@ td.big{font:900 20px/1 "Zen Maru Gothic",sans-serif;color:var(--acc)}
 <body>
 <header class="top"><div class="in">
   <div class="brand"><img class="mascot" src="main.webp" alt="" width="794" height="800"><div><h1>世代屋さん 受注ボード</h1><p>受付順に上から作業します。自分の名前で検索すると、順番と依頼回数が分かります。</p></div></div>
-  <div class="right"><div class="stats"><div><b id="sW">–</b>受付待ち</div><div><b id="sK">–</b>作業中</div><div><b id="sD">–</b>納品済み</div></div><div class="auth"><span id="who"></span><button id="loginBtn" class="ghost">店主ログイン</button><button id="logoutBtn" class="ghost hide">ログアウト</button></div></div>
+  <div class="right"><div class="stats"><div><b id="sW">–</b>受付待ち</div><div><b id="sK">–</b>作業中</div><div><b id="sD">–</b>納品済み</div></div><div class="auth"><a class="ghost" href="lottery.html">世代抽選会</a><span id="who"></span><button id="loginBtn" class="ghost">店主ログイン</button><button id="logoutBtn" class="ghost hide">ログアウト</button></div></div>
 </div></header>
 <main>
   <div class="bar">
