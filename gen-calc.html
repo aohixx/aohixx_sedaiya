@@ -32,6 +32,17 @@
   summary{cursor:pointer;color:var(--acc);font-size:13px}
   table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
   .nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.nav a{color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;text-decoration:none}.nav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .how h2{font-size:17px;margin:0 0 4px}
+  .how h3{font-size:15px;margin:14px 0 4px}
+  .how ol{margin:4px 0 0}
+  .bm{display:inline-block;margin:8px 0;padding:8px 16px;border-radius:8px;background:var(--ok);color:#10231c;font-weight:800;text-decoration:none;cursor:grab}
+  .bm:focus-visible,.how summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .copy{width:auto;margin:8px 0 0;background:var(--ok);color:#10231c}
+  .tabs{display:flex;gap:6px;margin:12px 0 4px}
+  .tabs button{width:auto;margin:0;padding:6px 18px;background:#0f0c17;color:var(--muted);border:1px solid var(--line)}
+  .tabs button[aria-selected=true]{background:var(--acc);color:#140f22;border-color:var(--acc)}
+  .tabs button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+  .how kbd{font-family:ui-monospace,monospace;background:#0f0c17;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
   td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
 </style>
 </head>
@@ -41,6 +52,33 @@
   <h1>世代の端数そろえ計算機</h1>
   <p class="sub">方舟のホムンクルスで、端数のある世代（例: 11.123）を指定した倍数の整数にそろえる合成手順を探します。</p>
 
+  <section class="card how" id="how3">
+    <h2>① いまの世代を小数3桁で見る</h2>
+    <p class="muted" style="margin:0">ゲームでは「11.1」までしか出ません。この「世代3桁」をブックマークに入れておくと、「11.123」まで見られます。</p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-t="pc">PC</button>
+      <button type="button" role="tab" aria-selected="false" data-t="sp">スマホ</button>
+    </div>
+    <div class="pane" data-p="pc">
+      <a class="bm" id="bmLink" href="#how3">世代3桁</a>
+      <ol>
+        <li>この緑のボタンを、ブックマークバーへドラッグする<br><span class="muted">バーが出ていなければ <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>（Macは <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>）</span></li>
+        <li>ゲームの「所持ホムンクルス」を開いて、ブックマークの「世代3桁」を押す</li>
+      </ol>
+    </div>
+    <div class="pane" data-p="sp" hidden>
+      <button type="button" class="copy" id="bmCopy">コードをコピー</button>
+      <ol>
+        <li>このページをブックマークし、名前を「世代3桁」、URLをコピーしたコードに書き換えて保存する</li>
+        <li>ゲームの「所持ホムンクルス」を開き、アドレスバーに「世代3桁」と打って、出てきたブックマークをタップする</li>
+      </ol>
+    </div>
+    <p style="margin:12px 0 0">一覧で<span style="color:var(--warn);font-weight:700">黄色の数字</span>が端数のある世代です。それを下の「いまの世代」に入れてください。</p>
+    <p class="muted" style="margin:4px 0 0">「未読み込み」と出たら、所持ホムンクルスの画面を開いてからもう一度押してください。</p>
+    <textarea id="bmCode" hidden readonly>javascript:(()=&gt;{const e=&quot;ark-gen3&quot;;document.getElementById(e)?.remove();const t=document.getElementById(&quot;__nuxt&quot;)?.__vue_app__,n=t?.config.globalProperties,o=n?.$pinia?.state.value.userMonsters?.monsters||[];if(!o.length)return void alert(&quot;ホムンクルス一覧が未読み込みです。「所持ホムンクルス」か「合成」画面を開いてからもう一度押してください&quot;);const l=e=&gt;{try{return n.$t(e)}catch{return e}},r=o.map(e=&gt;{const t=Number(e.generation_value)||0,n=Math.round(1e3*t)%1e3;return{n:(e.nickname?e.nickname+&quot; / &quot;:&quot;&quot;)+l(e.name_key),lv:e.level,ex:e.current_exp||0,g:t,f:n}}).sort((e,t)=&gt;t.g-e.g),a=document.createElement(&quot;div&quot;);a.id=e,a.style.cssText=&quot;position:fixed;inset:0;z-index:2147483646;background:rgba(10,8,18,.96);color:#eee;font:14px -apple-system,sans-serif;display:flex;flex-direction:column;padding:10px env(safe-area-inset-right) 10px env(safe-area-inset-left)&quot;,a.innerHTML=&#x27;&lt;div style=&quot;display:flex;gap:6px;align-items:center;padding:0 8px&quot;&gt;&lt;b style=&quot;flex:1&quot;&gt;世代（小数3桁）&lt;/b&gt;&lt;button id=&quot;x&quot; style=&quot;font-size:16px;padding:6px 12px;border:0;border-radius:8px;background:#6d4fd8;color:#fff&quot;&gt;閉じる&lt;/button&gt;&lt;/div&gt;&lt;div style=&quot;display:flex;gap:8px;align-items:center;padding:8px&quot;&gt;&lt;input id=&quot;q&quot; placeholder=&quot;名前で絞り込み&quot; style=&quot;flex:1;font-size:16px;padding:6px;border-radius:6px;border:1px solid #555;background:#111;color:#eee&quot;&gt;&lt;label style=&quot;white-space:nowrap&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;fo&quot;&gt; 端数のみ&lt;/label&gt;&lt;/div&gt;&lt;div id=&quot;l&quot; style=&quot;overflow:auto;flex:1;padding:0 8px&quot;&gt;&lt;/div&gt;&#x27;,document.body.append(a);const i=()=&gt;{const e=a.querySelector(&quot;#q&quot;).value.trim(),t=a.querySelector(&quot;#fo&quot;).checked,n=r.filter(n=&gt;(!e||n.n.includes(e))&amp;&amp;(!t||n.f));a.querySelector(&quot;#l&quot;).innerHTML=&#x27;&lt;table style=&quot;width:100%;border-collapse:collapse&quot;&gt;&#x27;+n.map(e=&gt;`&lt;tr style=&quot;border-bottom:1px solid #333&quot;&gt;&lt;td style=&quot;padding:5px 4px&quot;&gt;${e.n.replace(/&lt;/g,&quot;&amp;lt;&quot;)}&lt;br&gt;&lt;span style=&quot;color:#aaa;font-size:12px&quot;&gt;Lv${e.lv}${e.ex?` 余りEXP ${e.ex}`:&quot;&quot;}&lt;/span&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;font-family:ui-monospace,monospace;font-weight:700;color:${e.f?&quot;#fbbf24&quot;:&quot;#6ee7b7&quot;}&quot;&gt;${e.g.toFixed(3)}&lt;/td&gt;&lt;/tr&gt;`).join(&quot;&quot;)+&#x27;&lt;/table&gt;&lt;p style=&quot;color:#aaa&quot;&gt;&#x27;+n.length+&quot; 体&lt;/p&gt;&quot;};a.querySelector(&quot;#q&quot;).oninput=i,a.querySelector(&quot;#fo&quot;).onchange=i,a.querySelector(&quot;#x&quot;).onclick=()=&gt;a.remove(),i()})();</textarea>
+  </section>
+
+  <h2 style="font-size:17px;margin:18px 0 8px">② 合成手順を計算する</h2>
   <form class="card" id="f">
     <div class="grid">
       <label>いまの世代<input id="cur" inputmode="decimal" value="11.123"></label>
@@ -203,6 +241,15 @@ function render() {
 }
 document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); render(); });
 render();
+</script>
+<script>
+(()=>{const t=document.getElementById('bmCode'),a=document.getElementById('bmLink'),b=document.getElementById('bmCopy');
+a.href=t.value;a.addEventListener('click',e=>{e.preventDefault();alert('このボタンはクリックではなく、ブックマークバーへドラッグして使います。')});
+b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.hidden=false;t.select();document.execCommand('copy');t.hidden=true}b.textContent='コピーしました ✓';setTimeout(()=>b.textContent='コードをコピー',2000)});
+const tabs=[...document.querySelectorAll('.tabs button')];
+const show=k=>{tabs.forEach(x=>x.setAttribute('aria-selected',x.dataset.t===k));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.p!==k)};
+tabs.forEach(x=>x.addEventListener('click',()=>show(x.dataset.t)));
+if(matchMedia('(pointer:coarse)').matches)show('sp');})();
 </script>
 </body>
 </html>
