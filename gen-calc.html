@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="thumb.webp" type="image/webp">
+<title>世代の端数そろえ計算機（方舟のホムンクルス）</title>
+<style>
+  :root{--bg:#15111f;--card:#211a33;--line:#3a3150;--text:#ece8f5;--muted:#a59cbc;--acc:#a78bfa;--ok:#6ee7b7;--warn:#fbbf24}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  label{display:block;font-size:12px;color:var(--muted)}
+  input,select{width:100%;margin-top:3px;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0f0c17;color:var(--text)}
+  button{font-size:15px;padding:10px 16px;border:0;border-radius:8px;background:#6d4fd8;color:#fff;font-weight:700;margin-top:12px;width:100%}
+  .plan{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+  .plan.best{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+  .ptitle{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+  .target{font-size:20px;font-weight:800;color:var(--ok)}
+  .tag{font-size:12px;color:var(--muted)}
+  .badge{font-size:11px;background:var(--acc);color:#140f22;border-radius:20px;padding:1px 8px;font-weight:700}
+  ol{margin:8px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  .gen{font-family:ui-monospace,Menlo,monospace;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .warn{color:var(--warn);font-size:13px}
+  details{margin-top:6px}
+  summary{cursor:pointer;color:var(--acc);font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+  .nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.nav a{color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;text-decoration:none}.nav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <nav class="nav"><a href="./">受注ボード</a><a href="lottery.html">世代抽選会</a></nav>
+  <h1>世代の端数そろえ計算機</h1>
+  <p class="sub">方舟のホムンクルスで、端数のある世代（例: 11.123）を指定した倍数の整数にそろえる合成手順を探します。</p>
+
+  <form class="card" id="f">
+    <div class="grid">
+      <label>いまの世代<input id="cur" inputmode="decimal" value="11.123"></label>
+      <label>そろえたい倍数<input id="mul" inputmode="numeric" value="5"></label>
+      <label>育てる上限Lv（相方・本体）<input id="maxL" inputmode="numeric" value="100"></label>
+      <label>細かい合成の最大回数<select id="maxN"><option>1</option><option>2</option><option selected>3</option></select></label>
+    </div>
+    <button type="submit">計算する</button>
+    <p class="muted" style="margin:10px 0 0">前提：親は2体とも <b>指定のLvちょうど・余りEXP 0</b>。Lvは50以上。</p>
+  </form>
+
+  <div id="out"></div>
+
+  <div class="card">
+    <b>しくみ（ゲームのコードから確認した式）</b>
+    <ul class="muted" style="padding-left:18px;margin:6px 0 0">
+      <li>子の世代 ＝ 世代が高い方の親 ＋ 伸び</li>
+      <li>伸び ＝ 両親が今の世代で稼いだEXPの合計 ÷ 1756（世代0のLv1→50ぶん）。上限 +5、小数第3位で四捨五入</li>
+      <li>親は2体ともLv50以上なので伸びは最低 +2.000。2体ともLv81以上なら必ず +5.000</li>
+      <li>生贄合成は1体につき +5 ちょうど（端数は変わらない）</li>
+      <li>合成画面の予測は小数1桁表示なので、3桁目はこの計算で確認してください</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+// ---- ゲームの式（/api/config/game: battleBase 10, enemyLevelScale 50, highLevelPivot 1, highLevelExponent 0.2, generationRate 0） ----
+const expToNext = v => {
+  const me = 1 + (Math.min(v, 100) - 1) / 99;
+  const ue = v > 1 ? Math.pow(v, 0.2) : 1;
+  const le = v >= 1500 ? 4 : v >= 1001 ? 2 : 1;
+  return Math.max(1, Math.floor(10 * (1 + v / 50) * me * ue * le));
+};
+const CUM = [0, 0];
+for (let L = 2; L <= 1000; L++) CUM[L] = CUM[L - 1] + expToNext(L - 1);
+const UNIT = CUM[50]; // 1756
+const MIN_L = 50;
+// 伸び（千分の1単位の整数）
+const gainK = expSum => Math.round(Math.min(5, expSum / UNIT) * 1000);
+const fmt = k => (k / 1000).toFixed(3).replace(/\.?0+$/, m => m.startsWith('.') ? '' : m);
+const fmt3 = k => (k / 1000).toFixed(3);
+
+function buildOptions(maxL) {
+  const best = new Map(); // k -> {a,b,k}
+  for (let a = MIN_L; a <= maxL; a++) for (let b = a; b <= maxL; b++) {
+    const k = gainK(CUM[a] + CUM[b]);
+    if (k >= 5000) continue; // +5ちょうどは「+5の合成」として別扱い
+    const o = { a, b, k }, cur = best.get(k);
+    if (!cur || b < cur.b || (b === cur.b && a < cur.a)) best.set(k, o);
+  }
+  return best;
+}
+const cost = steps => steps.reduce((m, s) => Math.max(m, s.b), 0) * 1000 + steps.reduce((t, s) => t + s.a + s.b, 0);
+
+// G（細かい合成の伸び合計）を n 回で作る
+function findCombo(G, n, opts, keys) {
+  if (n === 1) { const o = opts.get(G); return o ? [o] : null; }
+  let best = null;
+  if (n === 2) {
+    for (const k1 of keys) { if (k1 > G - k1) break; const o2 = opts.get(G - k1); if (!o2) continue;
+      const c = [opts.get(k1), o2]; if (!best || cost(c) < cost(best)) best = c; }
+    return best;
+  }
+  for (let i = 0; i < keys.length; i++) { const k1 = keys[i]; if (3 * k1 > G) break;
+    for (let j = i; j < keys.length; j++) { const k2 = keys[j]; const k3 = G - k1 - k2; if (k3 < k2) break;
+      const o3 = opts.get(k3); if (!o3) continue;
+      const c = [opts.get(k1), opts.get(k2), o3]; if (!best || cost(c) < cost(best)) best = c; } }
+  return best;
+}
+
+function plansFor(curK, mulK, maxL, maxN) {
+  const opts = buildOptions(maxL);
+  const keys = [...opts.keys()].sort((x, y) => x - y);
+  const minK = keys[0], maxK = keys[keys.length - 1];
+  const can5byMating = 2 * CUM[Math.min(maxL, 1000)] >= 5 * UNIT;
+  const results = [];
+  let T = Math.ceil(curK / mulK) * mulK;
+  if (T === curK) T += mulK;
+  for (let guard = 0; results.length < 4 && guard < 200; guard++, T += mulK) {
+    const D = T - curK;
+    let found = null;
+    if (D % 5000 === 0) found = { fine: [], fives: D / 5000 };
+    for (let n = 1; n <= maxN && !found; n++) {
+      for (let j = 0; ; j++) {
+        const G = D - 5000 * j;
+        if (G < n * minK) break;
+        if (G > n * maxK) continue;
+        const c = findCombo(G, n, opts, keys);
+        if (c) { found = { fine: c, fives: j }; break; }
+      }
+    }
+    if (found) {
+      const sig = found.fine.map(x => x.k).sort().join(',');
+      if (results.some(r => r.fine.map(x => x.k).sort().join(',') === sig)) continue; // +5を足すだけの案は省く
+      results.push({ T, D, ...found });
+    }
+  }
+  return { results, can5byMating };
+}
+
+// EXPを合わせて1回で済ませる案
+function expPlan(curK, mulK) {
+  let T = Math.ceil(curK / mulK) * mulK; if (T === curK) T += mulK;
+  const out = [];
+  for (; out.length < 2 && T - curK <= 5000 * 30; T += mulK) {
+    const D = T - curK;
+    for (let j = 0; ; j++) { const G = D - 5000 * j; if (G < 2000) break; if (G >= 5000) continue;
+      const lo = Math.ceil((G - 0.5) / 1000 * UNIT), hi = Math.floor((G + 0.5) / 1000 * UNIT - 1e-9);
+      const sums = []; for (let s = lo; s <= hi; s++) if (gainK(s) === G) sums.push(s);
+      if (!sums.length) continue;
+      const need = sums[0] - CUM[50]; let L = 50; while (CUM[L + 1] <= need) L++;
+      if (!out.some(o => o.G === G)) out.push({ T, G, j, sums, L, rest: need - CUM[L], next: expToNext(L) }); break; }
+  }
+  return out;
+}
+
+function parseK(s) {
+  const t = String(s).trim().replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!/^\d+(\.\d{1,3})?$/.test(t)) return null;
+  return Math.round(parseFloat(t) * 1000);
+}
+
+function render() {
+  const out = document.getElementById('out');
+  const curK = parseK(document.getElementById('cur').value);
+  const mul = parseFloat(document.getElementById('mul').value);
+  const maxL = Math.max(51, Math.min(300, Math.floor(+document.getElementById('maxL').value || 100)));
+  const maxN = +document.getElementById('maxN').value;
+  if (curK === null) { out.innerHTML = '<div class="card warn">世代は小数第3位までの数で入力してください（例: 11.123）</div>'; return; }
+  if (!(mul > 0) || Math.round(mul * 1000) % 1 !== 0) { out.innerHTML = '<div class="card warn">倍数は正の数で入力してください</div>'; return; }
+  const mulK = Math.round(mul * 1000);
+  const { results, can5byMating } = plansFor(curK, mulK, maxL, maxN);
+  const five = can5byMating ? '+5 の合成（両親とも Lv81 以上）または生贄1体' : '生贄1体（生贄はLv150以上）';
+  let html = `<div class="card"><b>${fmt3(curK)} 世代 → ${mul} の倍数</b>`;
+  if (!results.length) html += `<p class="warn">この条件では見つかりませんでした。上限Lvか回数を増やしてください。</p>`;
+  const bestIdx = results.reduce((bi, r, i, a) => (r.fine.length + r.fives) < (a[bi].fine.length + a[bi].fives) ? i : bi, 0);
+  results.forEach((r, i) => {
+    let g = curK; const steps = [];
+    for (const s of r.fine) { g += s.k; steps.push(`<li>本体と相方を <b>Lv${s.a}</b> と <b>Lv${s.b}</b> にして通常合成 → 伸び +${fmt3(s.k)} → <span class="gen">${fmt3(g)}</span></li>`); }
+    for (let x = 0; x < r.fives; x++) { g += 5000; steps.push(`<li>${five} → +5 → <span class="gen">${fmt3(g)}</span></li>`); }
+    const total = r.fine.length + r.fives;
+    html += `<div class="plan${i === bestIdx ? ' best' : ''}"><div class="ptitle"><span class="target">${fmt(r.T)} 世代</span>
+      <span class="tag">${i === bestIdx ? '<span class="badge">いちばん手数が少ない</span> ' : ''}細かい合成 ${r.fine.length} 回 ＋ +5 を ${r.fives} 回（計 ${total} 回）</span></div>
+      <ol>${steps.join('')}</ol>
+      ${r.fives ? '<p class="muted" style="margin:6px 0 0">+5 の回は順番を入れ替えても結果は同じです。生贄合成なら1回の合成で最大10体（+50）まとめられます。</p>' : ''}</div>`;
+  });
+  html += `<p class="muted" style="margin:10px 0 0">どちらの親を本体にしてもかまいません（世代は高い方の親が基準）。相方は Lv50 以上ならどの世代でもOK。</p></div>`;
+
+  const ex = expPlan(curK, mulK);
+  if (ex.length) {
+    html += `<div class="card"><b>EXPまで合わせられるなら（1回の合成）</b><p class="muted" style="margin:4px 0 0">両親の「今の世代で稼いだEXP」の合計をちょうどこの値にします（1 EXP ≒ 0.00057世代なので誤差はほぼ許されません）。</p><table><tr><th>目標</th><th>必要なEXP合計</th><th>例（本体がLv50・余りEXP 0 のとき）</th></tr>`;
+    for (const e of ex) html += `<tr><td>${fmt(e.T)}${e.j ? `<br><span class="muted">＋5を${e.j}回</span>` : ''}</td><td>${e.sums.join(' / ')}</td><td>相方 Lv${e.L} ＋ 余りEXP ${e.rest}<span class="muted">（次Lvまで ${e.next}）</span></td></tr>`;
+    html += `</table></div>`;
+  }
+
+  html += `<div class="card"><details><summary>レベル別の伸び早見表（1体ぶん・余りEXP 0）</summary><table><tr><th>Lv</th><th>累計EXP</th><th>伸び</th><th>+1Lvで</th></tr>`;
+  for (let L = 50; L <= Math.min(maxL, 120); L++) html += `<tr><td>${L}</td><td>${CUM[L]}</td><td>${(CUM[L] / UNIT).toFixed(3)}</td><td>+${(expToNext(L) / UNIT).toFixed(3)}</td></tr>`;
+  html += `</table><p class="muted">2体の合計が伸び（上限+5、小数第3位で四捨五入）。</p></details></div>`;
+  out.innerHTML = html;
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); render(); });
+render();
+</script>
+</body>
+</html>
