@@ -83,6 +83,21 @@ th{font-size:13px;color:var(--sub);font-weight:700}
 td.big{font:900 20px/1 "Zen Maru Gothic",sans-serif;color:var(--acc)}
 @media(max-width:600px){table{font-size:14px}th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5){display:none}}
 .dact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.shop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 22px;align-items:center;background:var(--panel);border-radius:16px;padding:16px clamp(14px,2vw,22px);margin-bottom:16px}
+@media(max-width:600px){.shop{grid-template-columns:minmax(0,1fr)}}
+.open{display:flex;flex-direction:column;gap:2px}
+.badge{display:inline-flex;align-items:center;gap:8px;font:900 22px/1.2 "Zen Maru Gothic",sans-serif;padding:8px 16px;border-radius:12px;white-space:nowrap}
+.badge::before{content:"";width:12px;height:12px;border-radius:50%;background:currentColor}
+.badge.on{background:var(--jade2);color:var(--jade)}
+:root[data-theme=dark] .badge.on{color:#6fd3bd}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .badge.on{color:#6fd3bd}}
+.badge.off{background:var(--acc2);color:var(--acc)}
+.snote{font-size:14px;color:var(--sub);overflow-wrap:anywhere}
+.prices h2{margin:0 0 6px;font-size:16px;color:var(--sub);font-family:"Noto Sans JP";font-weight:700}
+.plist{display:flex;flex-wrap:wrap;gap:8px}
+.plist div{background:var(--bg);border-radius:10px;padding:6px 12px;display:flex;gap:8px;align-items:baseline}
+.plist span{font-size:14px;color:var(--sub)}.plist b{font:900 20px/1.2 "Zen Maru Gothic",sans-serif;color:var(--acc)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.sw{display:flex;gap:10px;align-items:center;font-size:15px}.sw input{width:22px;min-height:22px;accent-color:var(--acc)}
 .hide{display:none!important}
 @media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
@@ -94,9 +109,13 @@ td.big{font:900 20px/1 "Zen Maru Gothic",sans-serif;color:var(--acc)}
   <div class="right"><div class="stats"><div><b id="sW">–</b>受付待ち</div><div><b id="sK">–</b>作業中</div><div><b id="sD">–</b>納品済み</div></div><div class="auth"><a class="ghost" href="lottery.html">世代抽選会</a><a class="ghost" href="gen-calc.html">端数そろえ計算機</a><span id="who"></span><button id="loginBtn" class="ghost">店主ログイン</button><button id="logoutBtn" class="ghost hide">ログアウト</button></div></div>
 </div></header>
 <main>
+  <section class="shop" aria-live="polite">
+    <div class="open"><span class="badge" id="shopBadge">読み込み中…</span><span class="snote" id="shopNote"></span></div>
+    <div class="prices"><h2>料金</h2><div class="plist" id="plist"><span class="snote">読み込み中…</span></div></div>
+  </section>
   <div class="bar">
     <input id="q" type="search" placeholder="依頼者名で検索" aria-label="検索">
-    <button id="addBtn" class="pri hide">＋ 依頼を受け付ける</button>
+    <button id="addBtn" class="pri hide">＋ 依頼を受け付ける</button><button id="shopBtn" class="hide">受付状況・料金を編集</button>
   </div>
   <p class="status" id="msg"></p>
   <p class="note" id="roleNote"></p>
@@ -122,6 +141,16 @@ td.big{font:900 20px/1 "Zen Maru Gothic",sans-serif;color:var(--acc)}
   <div class="dact"><button type="button" id="fCancel">やめる</button><button class="pri" id="fSave" type="submit">保存</button></div>
 </form></dialog>
 
+<dialog id="sdlg"><form id="sf" method="dialog">
+  <h2>受付状況と料金</h2>
+  <label class="sw"><input type="checkbox" id="sOpen"> いま依頼を受け付ける</label>
+  <label>ひとこと（任意）<input id="sNote" maxlength="80" placeholder="例：年末年始はお休み。1/5から再開します"></label>
+  <div style="font-size:14px;font-weight:700">料金表</div>
+  <div id="sRows" style="display:grid;gap:8px"></div>
+  <div><button type="button" class="sm" id="sAdd">＋ 行を追加</button></div>
+  <div class="dact"><button type="button" id="sCancel">やめる</button><button class="pri" id="sSave" type="submit">保存</button></div>
+</form></dialog>
+
 <dialog id="cdlg"><form method="dialog" style="padding:20px;display:grid;gap:14px">
   <h2 id="cText" style="font-size:18px">この依頼を削除しますか？</h2>
   <div class="dact"><button value="no">やめる</button><button value="yes" class="pri">削除する</button></div>
@@ -142,7 +171,7 @@ const firebaseConfig = {
 const OWNER_UIDS = ["ECrbmFsNhwXAvP2uQurmpOtJJlj1"];// =====================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const $=id=>document.getElementById(id);
@@ -256,6 +285,7 @@ onAuthStateChanged(auth,u=>{
   $('logoutBtn').classList.toggle('hide',!u);
   $('who').textContent=u?(canWrite?'店主モード':'閲覧のみ（店主ではありません）'):'';
   $('addBtn').classList.toggle('hide',!canWrite);
+  $('shopBtn').classList.toggle('hide',!canWrite);
   $('roleNote').textContent=canWrite?'「着手する」「納品した」で札が隣の棚へ移ります。':'順番は自動で更新されます。';
   render();
 });
@@ -313,6 +343,45 @@ document.querySelector('.board').addEventListener('click',async e=>{
   b.disabled=true;
   try{await updateDoc(doc(fs,'orders',id),patch)}catch(err){msg('更新できませんでした。店主アカウントでログインしているか確認してください。')}
   b.disabled=false;
+});
+
+// 受付状況・料金（settings/shop）
+const shopRef=doc(fs,'settings','shop');
+let shop=null;
+const DEFAULT_PRICES=[{gens:10000,price:'1.3G'},{gens:20000,price:'3.3G'},{gens:30000,price:'7G'},{gens:40000,price:'12.5G'},{gens:50000,price:'20G'}];
+const genLabel=g=>g%10000===0?`${g/10000}万世代`:`${Number(g).toLocaleString('ja-JP')}世代`;
+function renderShop(){
+  const b=$('shopBadge');
+  if(!shop){b.className='badge off';b.textContent='準備中';$('shopNote').textContent='';$('plist').innerHTML='<span class="snote">料金はまだ登録されていません</span>';return}
+  b.className='badge '+(shop.open?'on':'off');
+  b.textContent=shop.open?'受付中':'受付停止中';
+  $('shopNote').textContent=shop.note||(shop.open?'依頼を受け付けています':'いまは新しい依頼を受け付けていません');
+  const ps=(shop.prices||[]).filter(p=>p.gens>0&&p.price).sort((a,b)=>a.gens-b.gens);
+  $('plist').innerHTML=ps.length?ps.map(p=>`<div><span>${esc(genLabel(p.gens))}</span><b>${esc(p.price)}</b></div>`).join(''):'<span class="snote">料金は未登録です</span>';
+}
+onSnapshot(shopRef,s=>{shop=s.exists()?s.data():null;renderShop()},()=>{$('shopBadge').className='badge off';$('shopBadge').textContent='表示できません';$('plist').innerHTML='<span class="snote">Firestoreのルールを確認してください</span>'});
+
+const sdlg=$('sdlg');
+function priceRow(p={}){
+  const d=document.createElement('div');d.className='prow';
+  d.innerHTML=`<label>世代<input class="pg" type="number" min="1" max="1000000" inputmode="numeric" value="${esc(p.gens??'')}"></label><label>料金<input class="pp" maxlength="20" value="${esc(p.price??'')}" placeholder="例：2G"></label><button type="button" class="sm">削除</button>`;
+  d.querySelector('button').onclick=()=>d.remove();
+  $('sRows').append(d);
+}
+$('shopBtn').addEventListener('click',()=>{
+  $('sOpen').checked=shop?!!shop.open:true;$('sNote').value=shop?.note||'';
+  $('sRows').innerHTML='';(shop?.prices?.length?shop.prices:DEFAULT_PRICES).forEach(priceRow);
+  sdlg.showModal();
+});
+$('sAdd').addEventListener('click',()=>priceRow({}));
+$('sCancel').addEventListener('click',()=>sdlg.close());
+$('sf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const prices=[...document.querySelectorAll('#sRows .prow')].map(r=>({gens:num(r.querySelector('.pg').value),price:r.querySelector('.pp').value.trim()})).filter(p=>p.gens>0&&p.price).sort((a,b)=>a.gens-b.gens);
+  $('sSave').disabled=true;
+  try{await setDoc(shopRef,{open:$('sOpen').checked,note:$('sNote').value.trim(),prices,updatedAt:Date.now()});sdlg.close();msg('')}
+  catch(err){msg('保存できませんでした。店主アカウントでログインしているか、Firestoreのルールを確認してください。')}
+  $('sSave').disabled=false;
 });
 
 // データ購読（全員リアルタイム）
